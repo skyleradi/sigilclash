@@ -1,0 +1,4 @@
+out/
+shots-raw/
+node_modules/
+*.db

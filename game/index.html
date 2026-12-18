@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGILCLASH — Duel of the Five Sigils</title>
+<link rel="stylesheet" href="./css/table.css">
+</head>
+<body>
+<div id="app" data-screen="title">
+  <div id="stage">
+    <section id="screen-table" class="screen">
+      <header id="hud-enemy" class="hud hud-enemy"></header>
+      <div id="hand-enemy" class="hand hand-enemy"></div>
+      <section id="field-enemy" class="field field-enemy"></section>
+      <div id="centre-strip" class="centre">
+        <div id="centre-info" class="centre-info"></div>
+        <button id="phase-button" class="phase-button" type="button">TO BATTLE</button>
+      </div>
+      <section id="field-player" class="field field-player"></section>
+      <div id="hand-player" class="hand hand-player"></div>
+      <footer id="hud-player" class="hud hud-player"></footer>
+      <aside id="read-panel" class="read-panel"></aside>
+      <div id="fx-layer" class="fx-layer"></div>
+      <div id="toast" class="toast"></div>
+    </section>
+    <section id="screen-title" class="screen"></section>
+    <section id="screen-result" class="screen"></section>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
