@@ -12,6 +12,7 @@ export function createStore(seed = 1) {
     screen: 'title',
     selection: null,
     pending: null,
+    mode: 'summon',
     busy: false,
   };
 }
@@ -23,6 +24,7 @@ export function startDuel(store, seed = store.seed) {
   store.screen = 'table';
   store.selection = null;
   store.pending = null;
+  store.mode = 'summon';
   return store.duel;
 }
 
@@ -44,9 +46,11 @@ export function wardsOf(duel, sideId) {
 /** Can this Warden attack right now? */
 export function canAttack(duel, sideId, warden) {
   if (!warden) return false;
+  if (warden.faceDown) return false;
+  if (warden.position !== 'attack') return false;
   if (warden.attacked) return false;
   if (warden.summonedTurn === duel.turn) return false;
-  return duel.active === sideId && (duel.phase === 'battle' || duel.phase === 'main');
+  return duel.active === sideId && duel.phase === 'battle';
 }
 
 /** The side whose turn it is, and whether that side is the player. */
@@ -54,31 +58,43 @@ export function activeSide(duel) {
   return { id: duel.active, isPlayer: duel.active === 'player', name: duel[duel.active].name };
 }
 
-/** A mid-duel table: turn four, both sides bloodied, both rows busy. Used by ?shot=table. */
+/** A mid-duel table: turn four, both sides bloodied, five zones busy. Used by ?shot=table. */
 export function buildTableScene() {
   const duel = newDuel(7);
   duel.turn = 4;
   duel.active = 'player';
   duel.phase = 'battle';
-  duel.player.lp = 1700;
-  duel.enemy.lp = 1100;
+  duel.player.lp = 5200;
+  duel.enemy.lp = 3400;
   duel.player.hand = ['emberHound', 'cinderLance', 'umbraRend', 'lumenRally', 'frostMite'];
   duel.enemy.hand = ['galeFledgling', 'cinderImp', 'thornWard', 'rimeWard'];
-  duel.player.wardens = [makeWarden('emberHound', 3), makeWarden('rimeGolem', 3), makeWarden('cinderImp', 4)];
-  duel.enemy.wardens = [makeWarden('nightmaw', 3), makeWarden('galeFledgling', 3), null];
-  duel.player.wards = [makeWard('thornWard'), null, null];
-  duel.enemy.wards = [makeWard('mirrorWard'), null, null];
+  duel.player.wardens = [
+    makeWarden('emberHound', 3, 'attack'),
+    makeWarden('rimeGolem', 3, 'defense'),
+    makeWarden('cinderImp', 4, 'attack'),
+    null,
+    null,
+  ];
+  duel.enemy.wardens = [
+    makeWarden('nightmaw', 3, 'attack'),
+    makeWarden('galeFledgling', 3, 'defense'),
+    null,
+    null,
+    null,
+  ];
+  duel.player.wards = [makeWard('thornWard'), null, null, null, null];
+  duel.enemy.wards = [makeWard('mirrorWard'), null, null, null, null];
   duel.player.ash = ['cinderImp', 'frostMite', 'galeInsight'];
   duel.enemy.ash = ['umbraShade', 'cinderLance'];
-  duel.player.deck.length = 14;
-  duel.enemy.deck.length = 15;
+  duel.player.deck.length = 20;
+  duel.enemy.deck.length = 22;
   duel.player.summonUsed = true;
   duel.player.sigilUsed = true;
   duel.player.wardUsed = true;
   duel.log = [
     'The Hollow Warden sets a Ward face-down.',
-    'You summon Cinder Imp.',
-    'Nightmaw strikes you for 1500 — you hold at 1700.',
+    'You summon Cinder Imp in attack position.',
+    'Nightmaw strikes you directly for 1500 — you hold at 5200.',
     'Your turn: BATTLE phase. Two Wardens are ready.',
   ];
   return duel;

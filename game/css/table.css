@@ -141,19 +141,19 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: 10px;
   padding-right: 250px;
 }
 
 .field-enemy { top: 120px; }
 .field-player { top: 350px; }
 
-.field-row { display: flex; align-items: center; gap: 10px; }
-.field-wards { gap: 8px; }
+.field-row { display: flex; align-items: center; gap: 8px; }
+.field-wards { gap: 6px; }
 
 .slot { display: grid; place-items: center; border-radius: 12px; }
-.slot-warden { width: 124px; height: 172px; }
-.slot-ward { width: 84px; height: 116px; }
+.slot-warden { width: 100px; height: 140px; }
+.slot-ward { width: 70px; height: 98px; }
 
 .slot-empty {
   border: 1px dashed rgba(255, 255, 255, 0.1);
@@ -164,8 +164,8 @@ html, body {
 
 .deck-pile {
   position: relative;
-  width: 62px;
-  height: 86px;
+  width: 52px;
+  height: 72px;
   border-radius: 8px;
   background: linear-gradient(150deg, #2a2140, #140f22 70%);
   border: 2px solid #6a4bd0;
@@ -174,7 +174,7 @@ html, body {
   place-items: center;
 }
 
-.deck-count { font-size: 20px; font-weight: 900; color: #c9b6ff; }
+.deck-count { font-size: 16px; font-weight: 900; color: #c9b6ff; }
 
 /* ---------- cards ---------- */
 
@@ -272,7 +272,7 @@ html, body {
 
 .card-back-mark svg { width: 44px; height: 44px; fill: currentColor; color: #8d6bff; opacity: 0.85; }
 
-.card-small { width: 84px; height: 116px; padding: 4px; }
+.card-small { width: 70px; height: 98px; padding: 3px; }
 .card-small .card-name { font-size: 9px; }
 .card-small .card-text { font-size: 7px; height: 26px; }
 .card-small .card-art svg { width: 34px; height: 34px; }
@@ -283,25 +283,37 @@ html, body {
 
 /* states on a Warden on the field */
 
-.card-field.is-ready { box-shadow: 0 0 0 2px rgba(255, 210, 74, 0.7), 0 0 22px rgba(255, 210, 74, 0.35), 0 6px 16px rgba(0, 0, 0, 0.55); }
+.card-field { width: 100px; height: 140px; padding: 4px 4px 3px; }
+.card-field .card-cost { width: 21px; height: 21px; font-size: 13px; }
+.card-field .card-glyph svg { width: 18px; height: 18px; }
+.card-field .card-head { height: 21px; }
+.card-field .card-art svg { width: 36px; height: 36px; }
+.card-field .card-name { font-size: 8.5px; letter-spacing: 0; }
+.card-field .stat b { font-size: 14px; }
+.card-field .stat em { font-size: 6.5px; }
+
+.card-field.is-attack::before,
+.card-field.is-defense::before {
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  transform: translateX(-50%);
+  font-size: 6.5px;
+  letter-spacing: 1px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-weight: 900;
+}
+
+.card-field.is-attack::before { content: "ATK"; background: rgba(255, 150, 60, 0.9); color: #1a0d02; }
+.card-field.is-defense::before { content: "DEF"; background: rgba(87, 215, 255, 0.9); color: #04141a; }
+
+.card-field.is-ready { box-shadow: 0 0 0 2px rgba(255, 210, 74, 0.75), 0 0 22px rgba(255, 210, 74, 0.4), 0 6px 16px rgba(0, 0, 0, 0.55); }
 .card-field.is-sleeping { filter: saturate(0.45) brightness(0.82); }
 .card-field.is-spent { filter: saturate(0.3) brightness(0.62); }
 .card-field.is-rallied .stat-atk { color: #fff2a8; text-shadow: 0 0 10px #ffd24a; }
 
-.card-field.is-ready::after {
-  content: "READY";
-  position: absolute;
-  left: 50%;
-  top: 6px;
-  transform: translateX(-50%);
-  font-size: 7px;
-  letter-spacing: 1.2px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(255, 210, 74, 0.92);
-  color: #1a1405;
-  font-weight: 900;
-}
+
 
 .is-selected { outline: 2px solid var(--gold); outline-offset: 2px; }
 .is-target { outline: 2px solid #ff5d7a; outline-offset: 2px; }
@@ -337,19 +349,19 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: 10px;
   padding-right: 250px;
 }
 
-.centre-info { display: flex; align-items: center; gap: 18px; }
+.centre-info { display: flex; align-items: center; gap: 10px; }
 
 .ribbon { display: flex; align-items: center; gap: 5px; }
 
 .phase {
-  font-size: 10px;
+  font-size: 8.5px;
   font-weight: 700;
-  letter-spacing: 1.4px;
-  padding: 4px 9px;
+  letter-spacing: 1px;
+  padding: 3px 6px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #6f6b88;
@@ -359,10 +371,10 @@ html, body {
 .phase-now { background: var(--gold); border-color: var(--gold); color: #1a1405; font-weight: 900; box-shadow: 0 0 18px rgba(255, 210, 74, 0.5); }
 .phase-arrow { color: #4a4760; font-size: 12px; }
 
-.turn-tag { font-size: 11px; font-weight: 800; letter-spacing: 1.8px; color: var(--gold); white-space: nowrap; }
+.turn-tag { font-size: 10px; font-weight: 800; letter-spacing: 1.4px; color: var(--gold); white-space: nowrap; }
 
 .log-line {
-  max-width: 330px;
+  max-width: 170px;
   font-size: 11.5px;
   font-style: italic;
   color: #a49fbd;
@@ -372,12 +384,12 @@ html, body {
 }
 
 .phase-button {
-  padding: 9px 18px;
+  padding: 7px 12px;
   border-radius: 10px;
   border: 1px solid var(--gold);
   background: rgba(255, 210, 74, 0.12);
   color: var(--gold);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 900;
   letter-spacing: 1.4px;
   cursor: pointer;
@@ -386,6 +398,8 @@ html, body {
 
 .phase-button:disabled { opacity: 0.35; cursor: default; }
 .phase-button:hover:not(:disabled) { background: rgba(255, 210, 74, 0.24); }
+
+.mode-button { border-color: #7fd3ff; color: #9fe2ff; background: rgba(87, 215, 255, 0.1); }
 
 /* ---------- the Read panel ---------- */
 
@@ -546,3 +560,18 @@ html, body {
 .result-reason { margin: 0; font-size: 20px; color: #e6e0f2; }
 .result-line { margin: 0; font-size: 13px; letter-spacing: 1.4px; color: #9a94b4; }
 .result-inner .duel-button { margin-top: 18px; }
+
+
+/* row labels so each zone reads as its own row */
+.field-row { position: relative; }
+.field-wardens::before,
+.field-wards::before {
+  position: absolute;
+  left: 2px;
+  top: -13px;
+  font-size: 7.5px;
+  letter-spacing: 1.6px;
+  color: #6f6b88;
+}
+.field-wardens::before { content: "WARDENS"; }
+.field-wards::before { content: "WARDS"; }

@@ -12,7 +12,7 @@ export function chooseNextAction(duel) {
   const me = duel[duel.active];
   const foe = duel[otherSide(duel.active)];
 
-  if (duel.phase === 'main') {
+  if (duel.phase === 'main1' || duel.phase === 'main2') {
     const sigil = chooseSigil(duel, me, foe);
     if (sigil) return sigil;
     if (!me.summonUsed) {
@@ -23,13 +23,13 @@ export function chooseNextAction(duel) {
       const ward = chooseWard(me);
       if (ward) return ward;
     }
-    return { type: 'phase', phase: 'battle' };
+    return { type: 'phase', phase: duel.phase === 'main1' ? 'battle' : 'end' };
   }
 
   if (duel.phase === 'battle') {
     const attack = chooseAttack(duel, me, foe);
     if (attack) return attack;
-    return { type: 'end' };
+    return { type: 'phase', phase: 'main2' };
   }
 
   return { type: 'end' };
@@ -44,7 +44,7 @@ function chooseSigil(duel, me, foe) {
   if (at('cinderLance') !== -1 && foe.lp <= 500) {
     return { type: 'sigil', handIndex: at('cinderLance'), targetIndex: -1 };
   }
-  if (at('rimeWard') !== -1 && me.lp <= 1200) {
+  if (at('rimeWard') !== -1 && me.lp <= 2000) {
     return { type: 'sigil', handIndex: at('rimeWard'), targetIndex: -1 };
   }
   if (at('galeInsight') !== -1 && hand.length <= 3) {
@@ -65,14 +65,15 @@ function chooseSigil(duel, me, foe) {
   const rally = at('lumenRally');
   if (rally !== -1) {
     const index = me.wardens.findIndex(
-      (warden) => warden && warden.summonedTurn !== duel.turn && !warden.attacked && warden.atk + 400 >= foe.lp,
+      (warden) => warden && !warden.faceDown && warden.position === 'attack'
+        && warden.summonedTurn !== duel.turn && !warden.attacked && warden.atk + 400 >= foe.lp,
     );
     if (index !== -1) return { type: 'sigil', handIndex: rally, targetIndex: index };
   }
   return null;
 }
 
-/** The best Warden it can pay for this turn, offering its weakest ones when the cost demands. */
+/** The best Warden it can pay for this turn, tributing its weakest ones when the level demands. */
 function chooseSummon(duel, me) {
   let best = null;
   me.hand.forEach((cardId, handIndex) => {
@@ -80,13 +81,13 @@ function chooseSummon(duel, me) {
     if (card.kind !== 'warden') return;
     const check = canSummon(duel, me.id, cardId);
     if (!check.ok) return;
-    if (best === null || card.cost > best.cost) {
-      best = { handIndex, cardId, cost: card.cost, need: check.need, atk: card.atk };
+    if (best === null || card.level > best.level) {
+      best = { handIndex, cardId, level: card.level, need: check.need, atk: card.atk };
     }
   });
   if (best === null) return null;
 
-  const offerings = [];
+  const tributes = [];
   if (best.need > 0) {
     const own = me.wardens
       .map((warden, index) => ({ warden, index }))
@@ -95,9 +96,10 @@ function chooseSummon(duel, me) {
     if (own.length < best.need) return null;
     const weakest = own.slice(0, best.need);
     if (weakest.some((entry) => entry.warden.atk >= best.atk)) return null;
-    for (const entry of weakest) offerings.push(entry.index);
+    for (const entry of weakest) tributes.push(entry.index);
   }
-  return { type: 'summon', handIndex: best.handIndex, offerings };
+  const position = best.atk >= 1000 ? 'attack' : 'defense';
+  return { type: 'summon', handIndex: best.handIndex, tributes, position };
 }
 
 /** Set a Ward when one is in hand and a Ward slot is free. */
@@ -108,34 +110,40 @@ function chooseWard(me) {
   return { type: 'ward', handIndex };
 }
 
-/** The next attack: lethal first, then a winning trade, then the duelist's face. */
+/** The next attack: a winning trade first, then the duelist's face while it is open. */
 function chooseAttack(duel, me, foe) {
+  const foes = foe.wardens.map((warden, index) => ({ warden, index })).filter((entry) => entry.warden);
   for (let index = 0; index < me.wardens.length; index += 1) {
     const warden = me.wardens[index];
-    if (!warden || warden.attacked || warden.summonedTurn === duel.turn) continue;
+    if (!warden || warden.faceDown || warden.position !== 'attack') continue;
+    if (warden.attacked || warden.summonedTurn === duel.turn) continue;
 
-    if (warden.atk >= foe.lp) {
+    if (foes.length === 0) {
       return { type: 'attack', attackerIndex: index, target: { kind: 'direct' } };
     }
 
     let best = -1;
-    let bestAtk = -1;
-    foe.wardens.forEach((target, targetIndex) => {
-      if (target && target.atk < warden.atk && target.atk > bestAtk) {
-        best = targetIndex;
-        bestAtk = target.atk;
+    let bestScore = -1;
+    for (const entry of foes) {
+      const target = entry.warden;
+      const defence = target.faceDown || target.position === 'defense';
+      const wall = defence ? target.def : target.atk;
+      if (warden.atk > wall) {
+        const score = defence ? wall : wall + (warden.atk - wall);
+        if (score > bestScore) {
+          bestScore = score;
+          best = entry.index;
+        }
+      } else if (warden.atk === wall && !defence) {
+        if (wall > bestScore) {
+          bestScore = wall;
+          best = entry.index;
+        }
       }
-    });
+    }
     if (best !== -1) {
       return { type: 'attack', attackerIndex: index, target: { kind: 'warden', index: best } };
     }
-
-    const equal = foe.wardens.findIndex((target) => target && target.atk === warden.atk);
-    if (equal !== -1 && warden.atk >= 900) {
-      return { type: 'attack', attackerIndex: index, target: { kind: 'warden', index: equal } };
-    }
-
-    return { type: 'attack', attackerIndex: index, target: { kind: 'direct' } };
   }
   return null;
 }
@@ -146,7 +154,9 @@ export function readOpponent(duel) {
   const setWards = foe.wards.filter(Boolean).length;
   const wardens = foe.wardens.filter(Boolean);
   const strongest = wardens.slice().sort((a, b) => b.atk - a.atk)[0] || null;
-  const ready = wardens.filter((warden) => !warden.attacked && warden.summonedTurn !== duel.turn);
+  const ready = wardens.filter(
+    (warden) => !warden.faceDown && warden.position === 'attack' && !warden.attacked && warden.summonedTurn !== duel.turn,
+  );
   const strike = ready.reduce((sum, warden) => sum + warden.atk, 0);
   return {
     setWards,

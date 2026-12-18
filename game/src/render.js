@@ -9,7 +9,8 @@ import { START_VITALITY } from './engine.js';
 import { readOpponent } from './ai.js';
 import { canAttack } from './state.js';
 
-const PHASE_ORDER = ['draw', 'main', 'battle', 'end'];
+const PHASE_ORDER = ['draw', 'main1', 'battle', 'main2', 'end'];
+const PHASE_LABEL = { draw: 'DRAW', main1: 'MAIN 1', battle: 'BATTLE', main2: 'MAIN 2', end: 'END' };
 
 /** The five element marks, drawn once and reused on every card and badge. */
 export function glyphSvg(glyph) {
@@ -23,7 +24,7 @@ export function glyphSvg(glyph) {
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${marks[glyph] || marks.sun}</svg>`;
 }
 
-/** One card face: a Warden with cost and ATK/DEF, or a Sigil or Ward with its rule text. */
+/** One card face: a Warden with level and ATK/DEF, or a Sigil or Ward with its rule text. */
 export function cardElement(cardId, options = {}) {
   const { faceDown = false, small = false, tiny = false, extraClass = '' } = options;
   const el = document.createElement('div');
@@ -42,12 +43,12 @@ export function cardElement(cardId, options = {}) {
   if (card.kind === 'warden') {
     el.innerHTML = `
       <div class="card-head">
-        <span class="card-cost">${card.cost}</span>
+        <span class="card-cost">${card.level}</span>
         <span class="card-glyph">${glyphSvg(element.glyph)}</span>
       </div>
       <div class="card-art">${glyphSvg(element.glyph)}</div>
       <div class="card-name">${card.name}</div>
-      <div class="card-stats"><span class="stat-atk">${card.atk}</span><span class="stat-def">${card.def}</span></div>`;
+      <div class="card-stats"><span class="stat stat-atk"><em>ATK</em><b>${card.atk}</b></span><span class="stat stat-def"><em>DEF</em><b>${card.def}</b></span></div>`;
   } else {
     el.innerHTML = `
       <div class="card-head">
@@ -78,7 +79,7 @@ export function renderHud(container, duel, sideId) {
     </div>`;
 }
 
-/** One side's half of the table: three Warden slots, then three Ward slots. */
+/** One side's half of the table: five monster zones, then five Ward zones. */
 export function renderField(container, duel, sideId) {
   const side = duel[sideId];
   container.innerHTML = '';
@@ -91,8 +92,9 @@ export function renderField(container, duel, sideId) {
     cell.className = 'slot slot-warden';
     cell.dataset.slot = String(slot);
     if (warden) {
-      const card = cardElement(warden.cardId, { extraClass: 'card-field' });
+      const card = cardElement(warden.cardId, { faceDown: warden.faceDown, extraClass: 'card-field' });
       card.dataset.uid = String(warden.uid);
+      card.classList.add(warden.position === 'attack' ? 'is-attack' : 'is-defense');
       if (canAttack(duel, sideId, warden)) card.classList.add('is-ready');
       if (warden.summonedTurn === duel.turn) card.classList.add('is-sleeping');
       if (warden.attacked) card.classList.add('is-spent');
@@ -143,8 +145,8 @@ export function renderHand(container, duel, sideId) {
       tiny: sideId === 'enemy',
       extraClass: 'hand-card',
     });
-    card.style.setProperty('--turn', `${(index - middle) * 4.5}deg`);
-    card.style.setProperty('--lift', `${Math.abs(index - middle) * 5}px`);
+    card.style.setProperty('--turn', `${(index - middle) * 3.2}deg`);
+    card.style.setProperty('--lift', `${Math.abs(index - middle) * 4}px`);
     card.style.setProperty('--delay', `${index * 60}ms`);
     card.dataset.handIndex = String(index);
     fan.appendChild(card);
@@ -157,7 +159,7 @@ export function renderCentre(container, duel) {
   const at = PHASE_ORDER.indexOf(duel.phase);
   const ribbon = PHASE_ORDER.map((phase, index) => {
     const state = index < at ? 'done' : index === at ? 'now' : 'next';
-    return `<span class="phase phase-${state}">${phase.toUpperCase()}</span>`;
+    return `<span class="phase phase-${state}">${PHASE_LABEL[phase]}</span>`;
   }).join('<span class="phase-arrow">›</span>');
   const whose = duel.active === 'player' ? 'YOUR TURN' : 'THE HOLLOW WARDEN';
   container.innerHTML = `
@@ -188,7 +190,7 @@ export function renderTitle(container) {
       <p class="title-tagline">Duel of the Five Sigils</p>
       <div class="title-elements">${glyphs}</div>
       <button id="duel-button" class="duel-button" type="button">CLICK TO DUEL</button>
-      <p class="title-hint">You are the Kindler · 3000 Vitality · The Hollow Warden waits</p>
+      <p class="title-hint">You are the Kindler · 8000 Vitality · The Hollow Warden waits</p>
     </div>`;
   const fan = container.querySelector('.title-fan');
   ['emberHound', 'nightmaw', 'rimeGolem', 'cinderLance', 'sunforgedColossus'].forEach((cardId, index) => {
